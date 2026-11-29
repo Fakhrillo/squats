@@ -24,12 +24,34 @@ body {
   margin: 0;
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
   padding: 16px;
+}
+
+.lang-switch {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.lang-switch button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lang-switch button.active {
+  color: var(--text);
+  border-color: var(--accent);
 }
 
 .card {

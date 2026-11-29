@@ -79,25 +79,28 @@ export function doneOn(ledger, day) {
   return day === ledger.day ? ledger.doneToday : ledger.history[day] ?? 0;
 }
 
-export function statusText(ledger) {
-  if (ledger.owed === 0) return "All caught up";
-  if (ledger.owed === 1) return "1 squat owed";
-  return `${ledger.owed} squats owed`;
+/** @param {(key: string, vars?: object) => string} t */
+export function statusText(ledger, t) {
+  if (ledger.owed === 0) return t("allCaughtUp");
+  if (ledger.owed === 1) return t("squatOwed");
+  return t("squatsOwed", { n: ledger.owed });
 }
 
-export function actionText(ledger, perSet) {
-  if (ledger.owed === 0) return `Do a set of ${perSet}`;
-  if (ledger.owed === 1) return "Do 1 squat";
-  return `Do ${ledger.owed} squats`;
+export function actionText(ledger, perSet, t) {
+  if (ledger.owed === 0) return t("doASet", { n: perSet });
+  if (ledger.owed === 1) return t("doOneSquat");
+  return t("doSquats", { n: ledger.owed });
 }
 
 export function progress(ledger, interval) {
   return interval > 0 ? Math.min(1, Math.max(0, ledger.elapsed / interval)) : 0;
 }
 
-export function noticeText(ledger, perSet) {
+export function noticeText(ledger, perSet, t) {
   const carried = ledger.owed - perSet;
-  return carried > 0 ? `${ledger.owed} squats — ${carried} carried over` : `Time for ${ledger.owed} squats`;
+  return carried > 0
+    ? t("carriedOver", { n: ledger.owed, carried })
+    : t("timeForSquats", { n: ledger.owed });
 }
 
 /** Decides when a due set may be announced (port of Swift's NoticeGate). */

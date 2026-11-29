@@ -6,6 +6,9 @@ import * as Ledger from "./ledger.js";
 import { isActive as scheduleActive, Pause } from "./schedule.js";
 import { SquatTracker, defaultTuning, Phase, Framing, depthFromSquats, calibrationDown, calibrationRoom } from "./squatTracker.js";
 import { PoseCamera } from "./pose.js";
+import { detectLocale, saveLocale, t as translate } from "./locales.js";
+
+const LOCALE_NAMES = { en: "en-US", uz: "uz-UZ", ru: "ru-RU" };
 
 const SETTINGS_KEY = "squats.settings.v1";
 const PAUSE_KEY = "squats.pause.v1";
@@ -52,13 +55,66 @@ class App {
     this.sessionOpen = false;
     this.lastInteractionAt = Date.now();
     this.gatePending = false; // NoticeGate, inlined (due/hold/drop -> post)
+    this.locale = detectLocale();
     this.els = {};
     this._bindUi();
+    this._bindLangSwitch();
+    this._renderStatic();
     this._renderSettings();
     this._renderStatus();
     this._trackInteraction();
     this._startTicking();
     this._registerServiceWorker();
+  }
+
+  /** @returns {(key: string, vars?: object) => string} */
+  t(key, vars) {
+    return translate(this.locale, key, vars);
+  }
+
+  _bindLangSwitch() {
+    this.els.langSwitch = document.getElementById("lang-switch");
+    for (const btn of this.els.langSwitch.querySelectorAll("button")) {
+      btn.addEventListener("click", () => {
+        this.locale = btn.dataset.locale;
+        saveLocale(this.locale);
+        this._renderStatic();
+        this._renderSettings();
+        this._renderStatus();
+      });
+    }
+    this._renderLangSwitch();
+  }
+
+  _renderLangSwitch() {
+    for (const btn of this.els.langSwitch.querySelectorAll("button")) {
+      btn.classList.toggle("active", btn.dataset.locale === this.locale);
+    }
+  }
+
+  _renderStatic() {
+    const set = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = this.t(key);
+    };
+    set("headline", "headline");
+    set("calibrate-btn", "calibrate");
+    set("notify-btn", "turnOnReminders");
+    set("settings-summary", "settings");
+    set("label-perSet", "perSet");
+    set("label-interval", "remindEvery");
+    set("label-minutes", "minutes");
+    set("label-maxOwed", "oweAtMost");
+    set("label-squatsWord", "squatsWord");
+    set("label-sound", "playSound");
+    set("label-hoursOn", "onlyWorkingHours");
+    set("label-from", "from");
+    set("label-to", "to");
+    set("label-hoursHint", "hoursHint");
+    set("label-weekdays", "weekdaysOnly");
+    set("disclaimer", "disclaimer");
+    set("close-session-btn", "close");
+    this._renderLangSwitch();
   }
 
   // --- presence: no system idle-time API in a browser, so "present" means "tab is visible
@@ -118,13 +174,14 @@ class App {
 
   _postNotice() {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const body = Ledger.noticeText(this.ledger, this.settings.perSet);
+    const body = Ledger.noticeText(this.ledger, this.settings.perSet, (k, v) => this.t(k, v));
+    const title = this.t("headline");
     if (navigator.serviceWorker?.controller) {
       navigator.serviceWorker.ready.then((reg) =>
-        reg.showNotification("Squats", { body, tag: NOTICE_TAG, silent: !this.settings.soundOn })
+        reg.showNotification(title, { body, tag: NOTICE_TAG, silent: !this.settings.soundOn })
       );
     } else {
-      new Notification("Squats", { body, tag: NOTICE_TAG, silent: !this.settings.soundOn });
+      new Notification(title, { body, tag: NOTICE_TAG, silent: !this.settings.soundOn });
     }
   }
 
@@ -170,7 +227,7 @@ class App {
     this.els.notifyBtn.addEventListener("click", async () => {
       const perm = await Notification.requestPermission();
       this._renderStatus();
-      if (perm !== "granted") alert("Notifications were not allowed; the owed-squats banner will not show.");
+      if (perm !== "granted") alert(this.t("notificationsDenied"));
     });
 
     this.els.settingsForm.addEventListener("change", () => {
@@ -201,15 +258,18 @@ class App {
   }
 
   _renderStatus() {
-    this.els.status.textContent = Ledger.statusText(this.ledger);
-    this.els.doneToday.textContent = `${this.ledger.doneToday} done today`;
-    this.els.actionBtn.textContent = Ledger.actionText(this.ledger, this.settings.perSet);
+    const t = (k, v) => this.t(k, v);
+    this.els.status.textContent = Ledger.statusText(this.ledger, t);
+    this.els.doneToday.textContent = this.t("doneToday", { n: this.ledger.doneToday });
+    this.els.actionBtn.textContent = Ledger.actionText(this.ledger, this.settings.perSet, t);
     const q = this.quiet();
-    this.els.pauseBtn.textContent = this.pause.isActive() ? "Resume reminders" : "Pause for an hour";
+    this.els.pauseBtn.textContent = this.pause.isActive() ? this.t("resume") : this.t("pause");
     this.els.notifyBtn.hidden = !("Notification" in window) || Notification.permission === "granted";
     this._renderHistory();
-    if (q?.kind === "paused") this.els.status.textContent += ` (paused until ${new Date(q.until).toLocaleTimeString()})`;
-    if (q?.kind === "outsideHours") this.els.status.textContent += " (outside working hours)";
+    if (q?.kind === "paused") {
+      this.els.status.textContent += ` ${this.t("pausedUntil", { time: new Date(q.until).toLocaleTimeString(LOCALE_NAMES[this.locale]) })}`;
+    }
+    if (q?.kind === "outsideHours") this.els.status.textContent += ` ${this.t("outsideHours")}`;
   }
 
   _renderHistory() {
@@ -219,7 +279,11 @@ class App {
       const d = new Date(now);
       d.setDate(d.getDate() - i);
       const key = Ledger.dayKey(d);
-      days.push({ key, label: d.toLocaleDateString(undefined, { weekday: "short" }), count: Ledger.doneOn(this.ledger, key) });
+      days.push({
+        key,
+        label: d.toLocaleDateString(LOCALE_NAMES[this.locale], { weekday: "short" }),
+        count: Ledger.doneOn(this.ledger, key),
+      });
     }
     this.els.history.innerHTML = days
       .map((d) => `<div class="day"><span>${d.label}</span><strong>${d.count}</strong></div>`)
@@ -249,7 +313,7 @@ class App {
     let finished = false;
 
     this.camera = new PoseCamera();
-    this.els.sessionStatus.textContent = "Starting camera…";
+    this.els.sessionStatus.textContent = this.t("startingCamera");
     this.els.sessionCount.textContent = `0 / ${target}`;
 
     const finish = (reachedTarget) => {
@@ -292,9 +356,9 @@ class App {
 
     const state = await this.camera.start(this.els.video);
     if (state === "denied") {
-      this.els.sessionStatus.textContent = "Camera permission denied — allow camera access and try again.";
+      this.els.sessionStatus.textContent = this.t("cameraDenied");
     } else if (state === "noCamera") {
-      this.els.sessionStatus.textContent = "No camera found.";
+      this.els.sessionStatus.textContent = this.t("noCamera");
     }
   }
 
@@ -302,18 +366,18 @@ class App {
     const s = this.els.sessionStatus;
     switch (tracker.phase) {
       case Phase.SEARCHING:
-        s.textContent = "Looking for you…";
+        s.textContent = this.t("lookingForYou");
         break;
       case Phase.CALIBRATING:
         s.textContent =
           tracker.framing?.kind === Framing.TOO_CLOSE
-            ? "Step back a little."
+            ? this.t("stepBack")
             : tracker.framing?.kind === Framing.TOO_FAR
-              ? "Step closer."
-              : `Hold still… ${Math.round(tracker.stillProgress * 100)}%`;
+              ? this.t("stepCloser")
+              : this.t("holdStill", { pct: Math.round(tracker.stillProgress * 100) });
         break;
       case Phase.COUNTING:
-        s.textContent = calibrating ? "Squat, holding nothing back — we're measuring your depth." : "Go!";
+        s.textContent = calibrating ? this.t("calibratingGo") : this.t("go");
         break;
     }
   }

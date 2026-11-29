@@ -10,8 +10,14 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
+  <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
+    <button type="button" data-locale="uz">UZ</button>
+    <button type="button" data-locale="ru">RU</button>
+    <button type="button" data-locale="en">EN</button>
+  </div>
+
   <main class="card">
-    <h1>Squats</h1>
+    <h1 id="headline">Squats</h1>
     <p id="status-text" class="status">All caught up</p>
     <p id="done-today" class="muted">0 done today</p>
 
@@ -25,20 +31,20 @@
     <section class="history" id="history" aria-label="Last 7 days"></section>
 
     <details class="settings">
-      <summary>Settings</summary>
+      <summary id="settings-summary">Settings</summary>
       <form id="settings-form">
-        <label>Squats per set <input type="number" name="perSet" min="1" max="30" /></label>
-        <label>Remind every <input type="number" name="intervalMinutes" min="5" max="180" /> minutes</label>
-        <label>Owe at most <input type="number" name="maxOwed" min="10" max="100" step="5" /> squats</label>
-        <label><input type="checkbox" name="soundOn" /> Play a sound</label>
-        <label><input type="checkbox" name="hoursOn" /> Only during working hours</label>
-        <label>From <input type="number" name="startHour" min="0" max="23" /> to
-          <input type="number" name="endHour" min="0" max="23" /> (24h, local time)</label>
-        <label><input type="checkbox" name="weekdaysOnly" /> Weekdays only</label>
+        <label><span id="label-perSet">Squats per set</span> <input type="number" name="perSet" min="1" max="30" /></label>
+        <label><span id="label-interval">Remind every</span> <input type="number" name="intervalMinutes" min="5" max="180" /> <span id="label-minutes">minutes</span></label>
+        <label><span id="label-maxOwed">Owe at most</span> <input type="number" name="maxOwed" min="10" max="100" step="5" /> <span id="label-squatsWord">squats</span></label>
+        <label><input type="checkbox" name="soundOn" /> <span id="label-sound">Play a sound</span></label>
+        <label><input type="checkbox" name="hoursOn" /> <span id="label-hoursOn">Only during working hours</span></label>
+        <label><span id="label-from">From</span> <input type="number" name="startHour" min="0" max="23" />
+          <span id="label-to">to</span> <input type="number" name="endHour" min="0" max="23" /> <span id="label-hoursHint">(24h, local time)</span></label>
+        <label><input type="checkbox" name="weekdaysOnly" /> <span id="label-weekdays">Weekdays only</span></label>
       </form>
     </details>
 
-    <p class="disclaimer">
+    <p class="disclaimer" id="disclaimer">
       Runs entirely in your browser. The camera is only on while a set is open, and nothing is
       ever recorded or sent anywhere.
     </p>
