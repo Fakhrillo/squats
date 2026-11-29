@@ -237,6 +237,52 @@ ditto -c -k --norsrc --noextattr --keepParent build/Squats.app build/Squats.zip
 | `docs/screenshots` | The pictures at the top of this page |
 | `docs/superpowers` | The design document and the implementation plan |
 
+## Web version
+
+`web/` is a client-side-only browser port, on this `web-version` branch. No server, no
+build step, no npm install: it's plain HTML/CSS/JS modules that run as-is, using
+[MediaPipe's pose-detection task](https://developers.google.com/mediapipe/solutions/vision/pose_landmarker)
+(loaded from a CDN) in place of Vision, and `localStorage` in place of the on-disk ledger file.
+
+Run it:
+
+```bash
+cd web
+python3 -m http.server 8080   # any static file server works; file:// does not (camera/module CORS)
+```
+
+Then open `http://localhost:8080` and allow camera access. To deploy, upload the contents of
+`web/` to any static host (GitHub Pages, Netlify, a plain web server) — it's served as-is, same
+as running it locally. It's also an installable PWA (manifest + a small offline-shell service
+worker) on browsers that support it, but opening the page is already a complete, working app.
+
+Rep-counting (`web/squatTracker.js`) is a line-by-line port of `SquatTracker.swift` and
+`PoseFrame.swift`'s shoulder-height/shoulder-width logic, with MediaPipe's BlazePose shoulder
+landmarks standing in for Vision's joints. The ledger (`web/ledger.js`) mirrors `Ledger.swift`'s
+`owed`/`doneToday`/`history` model and rollover behavior. `web/schedule.js` ports the
+working-hours/pause logic from `Schedule.swift`.
+
+What had to be simplified for the browser, and why:
+
+- **No system-wide presence signal.** The native app reads macOS's idle-time counters
+  (`Sources/Squats/Presence.swift`) to know you're at the laptop even when some other app has
+  focus, and detects "a camera is running somewhere" to hold reminders during calls without using
+  its own camera. A web page can only see mouse/keyboard events inside its own tab and whether the
+  tab is visible — it has no way to ask the OS "is any camera active" or "when did you last touch
+  anything, anywhere." So presence here is "the tab is visible and was interacted with within the
+  idle-minutes window," and there is no call-detection hold: a notification can arrive mid-call.
+- **The tab has to be open.** Reminders run on a `setInterval` while the page is loaded; there is
+  no background process like the menu-bar app's. Closing the tab (or the browser) stops the
+  30-minute cadence entirely — installing as a PWA and leaving it open in its own window is the
+  closest browser equivalent to "always running."
+- **Notifications need a one-time permission prompt** (`Notification.requestPermission()`); until
+  granted, owed squats still accumulate and show in the page, but no system notification fires.
+- **No Strava integration** — the native app's Strava upload (`Sources/Squats/StravaAccount.swift`)
+  isn't ported; it's out of scope for a sandboxed, server-less page.
+- Camera access still requires the page to be served over HTTP(S) (`localhost` counts), not
+  opened as a `file://` URL, and still only runs while a set's dialog is open — same privacy
+  posture as the native app: nothing is recorded, stored, or sent anywhere, ever.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

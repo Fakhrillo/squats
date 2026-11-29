@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Squats</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" />
+  <meta name="theme-color" content="#1b1b1f" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="card">
+    <h1>Squats</h1>
+    <p id="status-text" class="status">All caught up</p>
+    <p id="done-today" class="muted">0 done today</p>
+
+    <div class="actions">
+      <button id="action-btn" class="primary">Do a set of 10</button>
+      <button id="pause-btn">Pause for an hour</button>
+      <button id="calibrate-btn">Measure my squat depth</button>
+      <button id="notify-btn" hidden>Turn on reminders</button>
+    </div>
+
+    <section class="history" id="history" aria-label="Last 7 days"></section>
+
+    <details class="settings">
+      <summary>Settings</summary>
+      <form id="settings-form">
+        <label>Squats per set <input type="number" name="perSet" min="1" max="30" /></label>
+        <label>Remind every <input type="number" name="intervalMinutes" min="5" max="180" /> minutes</label>
+        <label>Owe at most <input type="number" name="maxOwed" min="10" max="100" step="5" /> squats</label>
+        <label><input type="checkbox" name="soundOn" /> Play a sound</label>
+        <label><input type="checkbox" name="hoursOn" /> Only during working hours</label>
+        <label>From <input type="number" name="startHour" min="0" max="23" /> to
+          <input type="number" name="endHour" min="0" max="23" /> (24h, local time)</label>
+        <label><input type="checkbox" name="weekdaysOnly" /> Weekdays only</label>
+      </form>
+    </details>
+
+    <p class="disclaimer">
+      Runs entirely in your browser. The camera is only on while a set is open, and nothing is
+      ever recorded or sent anywhere.
+    </p>
+  </main>
+
+  <dialog id="session-dialog">
+    <div class="session">
+      <p id="session-status" class="session-status">Starting camera…</p>
+      <p id="session-count" class="session-count">0 / 10</p>
+      <div class="camera-wrap">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <canvas id="camera-overlay"></canvas>
+      </div>
+      <button id="close-session-btn">Close</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
